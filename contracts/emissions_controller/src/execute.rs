@@ -175,6 +175,9 @@ pub fn execute(
                 max_astro,
             ),
             HubMsg::RegisterProposal { proposal_id } => register_proposal(deps, env, proposal_id),
+            HubMsg::WithdrawAstro { receiver, amount } => {
+                withdraw_astro(deps, env, info, receiver, amount)
+            }
         },
     }
 }
@@ -884,4 +887,44 @@ pub fn register_proposal(
     Ok(Response::new()
         .add_messages(ibc_messages)
         .add_attributes(attrs))
+}
+
+/// Sends ASTRO held by the contract to the receiver. The whole balance if amount is not set.
+/// Only the owner can call this.
+pub fn withdraw_astro(
+    deps: DepsMut<NeutronQuery>,
+    env: Env,
+    info: MessageInfo,
+    receiver: String,
+    amount: Option<Uint128>,
+) -> Result<Response<NeutronMsg>, ContractError> {
+    nonpayable(&info)?;
+    let config = CONFIG.load(deps.storage)?;
+
+    ensure!(info.sender == config.owner, ContractError::Unauthorized {});
+
+    let receiver = deps.api.addr_validate(&receiver)?;
+    let amount = match amount {
+        Some(amount) => amount,
+        None => {
+            deps.querier
+                .query_balance(env.contract.address, &config.astro_denom)?
+                .amount
+        }
+    };
+    ensure!(
+        !amount.is_zero(),
+        StdError::generic_err("No ASTRO to withdraw")
+    );
+
+    Ok(Response::new()
+        .add_message(BankMsg::Send {
+            to_address: receiver.to_string(),
+            amount: vec![Coin::new(amount.u128(), &config.astro_denom)],
+        })
+        .add_attributes([
+            attr("action", "withdraw_astro"),
+            attr("receiver", receiver),
+            attr("amount", amount),
+        ]))
 }

@@ -1955,3 +1955,90 @@ fn test_update_config() {
         }
     );
 }
+
+#[test]
+fn test_withdraw_astro() {
+    let mut helper = ControllerHelper::new();
+
+    let controller = helper.emission_controller.clone();
+    let receiver = helper.app.api().addr_make("receiver");
+    let astro = helper.astro.clone();
+    let withdraw = |amount: Option<u128>| {
+        ExecuteMsg::Custom(HubMsg::WithdrawAstro {
+            receiver: receiver.to_string(),
+            amount: amount.map(Into::into),
+        })
+    };
+    let balance = |helper: &ControllerHelper, addr: &Addr| {
+        helper
+            .app
+            .wrap()
+            .query_balance(addr, &astro)
+            .unwrap()
+            .amount
+    };
+
+    let initial = balance(&helper, &controller);
+    helper
+        .mint_tokens(&controller, &coins(1_000_000, &astro))
+        .unwrap();
+    let held = initial.u128() + 1_000_000;
+
+    let err = helper
+        .app
+        .execute_contract(
+            helper.app.api().addr_make("random"),
+            controller.clone(),
+            &withdraw(None),
+            &[],
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.downcast::<ContractError>().unwrap(),
+        ContractError::Unauthorized {}
+    );
+
+    helper
+        .app
+        .execute_contract(
+            helper.owner.clone(),
+            controller.clone(),
+            &withdraw(Some(held + 1)),
+            &[],
+        )
+        .unwrap_err();
+
+    helper
+        .app
+        .execute_contract(
+            helper.owner.clone(),
+            controller.clone(),
+            &withdraw(Some(400_000)),
+            &[],
+        )
+        .unwrap();
+    assert_eq!(balance(&helper, &receiver).u128(), 400_000);
+    assert_eq!(balance(&helper, &controller).u128(), held - 400_000);
+
+    helper
+        .app
+        .execute_contract(
+            helper.owner.clone(),
+            controller.clone(),
+            &withdraw(None),
+            &[],
+        )
+        .unwrap();
+    assert_eq!(balance(&helper, &receiver).u128(), held);
+    assert!(balance(&helper, &controller).is_zero());
+
+    helper
+        .app
+        .execute_contract(
+            helper.owner.clone(),
+            controller.clone(),
+            &withdraw(None),
+            &[],
+        )
+        .unwrap_err();
+}

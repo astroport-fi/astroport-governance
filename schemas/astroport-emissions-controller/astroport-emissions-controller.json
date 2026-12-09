@@ -1,6 +1,6 @@
 {
   "contract_name": "astroport-emissions-controller",
-  "contract_version": "1.3.0",
+  "contract_version": "1.4.0",
   "idl_version": "1.0.0",
   "instantiate": {
     "$schema": "http://json-schema.org/draft-07/schema#",
@@ -697,6 +697,38 @@
                     "type": "integer",
                     "format": "uint64",
                     "minimum": 0.0
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "description": "Sends ASTRO held by the contract to the receiver. The whole balance if amount is not set. Only contract owner can call this endpoint.",
+            "type": "object",
+            "required": [
+              "withdraw_astro"
+            ],
+            "properties": {
+              "withdraw_astro": {
+                "type": "object",
+                "required": [
+                  "receiver"
+                ],
+                "properties": {
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/definitions/Uint128"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "receiver": {
+                    "type": "string"
                   }
                 },
                 "additionalProperties": false
