@@ -65,8 +65,12 @@ jobs:
           key: ${{ runner.os }}-artifacts-${{ hashFiles('**/Cargo.lock') }}
           fail-on-cache-miss: true
       - name: Install cosmwasm-check
-        # Uses --debug for compilation speed
-        run: cargo install --debug --version 1.4.0 cosmwasm-check
+        # Uses --debug for compilation speed.
+        # Rust is pinned: cosmwasm-check 1.4.0 pulls a wasmer that needs
+        # __rust_probestack, which newer compilers no longer provide.
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 install --debug --version 1.4.0 cosmwasm-check
       - name: Cosmwasm check
         run: |
           cosmwasm-check $GITHUB_WORKSPACE/artifacts/*.wasm --available-capabilities staking,iterator,stargate,cosmwasm_1_1,neutron
