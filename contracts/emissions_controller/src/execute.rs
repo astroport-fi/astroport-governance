@@ -908,7 +908,7 @@ pub fn withdraw_astro(
         Some(amount) => amount,
         None => {
             deps.querier
-                .query_balance(&env.contract.address, &config.astro_denom)?
+                .query_balance(env.contract.address, &config.astro_denom)?
                 .amount
         }
     };
