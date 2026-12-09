@@ -103,6 +103,12 @@ pub enum HubMsg {
     UnjailOutpost { prefix: String },
     /// Permissionless endpoint to stream proposal info from the Hub to all outposts
     RegisterProposal { proposal_id: u64 },
+    /// Sends ASTRO held by the contract to the receiver. The whole balance if amount is not set.
+    /// Only contract owner can call this endpoint.
+    WithdrawAstro {
+        receiver: String,
+        amount: Option<Uint128>,
+    },
 }
 
 /// This structure describes the query messages available in the contract.

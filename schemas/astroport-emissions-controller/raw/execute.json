@@ -451,6 +451,38 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "description": "Sends ASTRO held by the contract to the receiver. The whole balance if amount is not set. Only contract owner can call this endpoint.",
+          "type": "object",
+          "required": [
+            "withdraw_astro"
+          ],
+          "properties": {
+            "withdraw_astro": {
+              "type": "object",
+              "required": [
+                "receiver"
+              ],
+              "properties": {
+                "amount": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/Uint128"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "receiver": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         }
       ]
     },
